@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calendario de Adviento</title>
+  <style>
+    :root{
+      --bg1:#7a0000;
+      --bg2:#ff4d4d;
+      --card:#ffffff;
+      --ink:#1b1b1b;
+      --accent:#ffd54a;
+      --shadow: 0 12px 30px rgba(0,0,0,.25);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:#fff;
+      background: radial-gradient(1200px 500px at 20% 10%, rgba(255,255,255,.18), transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    /* nieve simple */
+    .snow{
+      position:fixed; inset:0; pointer-events:none; opacity:.65;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.9) 50%, transparent 51%),
+        radial-gradient(2px 2px at 80px 120px, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 140px 60px, rgba(255,255,255,.8) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 40px 170px, rgba(255,255,255,.6) 50%, transparent 51%),
+        radial-gradient(2px 2px at 160px 190px, rgba(255,255,255,.85) 50%, transparent 51%);
+      background-size: 200px 220px;
+      animation: snowMove 10s linear infinite;
+      mix-blend-mode: screen;
+    }
+    @keyframes snowMove{
+      from{ transform: translateY(-40px); }
+      to{ transform: translateY(220px); }
+    }
+
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 50px;
+    }
+
+    /* pantalla inicio */
+    .start{
+      min-height: calc(100vh - 78px);
+      display:grid;
+      place-items:center;
+      text-align:center;
+      gap:18px;
+    }
+    .hero{
+      display:grid;
+      gap:10px;
+      padding: 26px 18px;
+    }
+    .hero h1{
+      margin:0;
+      font-size: clamp(32px, 5vw, 54px);
+      letter-spacing:.5px;
+      text-shadow: 0 6px 18px rgba(0,0,0,.25);
+    }
+    .hero p{
+      margin:0;
+      font-size: clamp(14px, 2vw, 18px);
+      opacity:.92;
+    }
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      border:0;
+      cursor:pointer;
+      padding: 14px 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffe277, var(--accent));
+      color:#3a2500;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: var(--shadow);
+      transform: translateY(0);
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .note{
+      font-size: 12px;
+      opacity:.85;
+    }
+
+    /* calendario */
+    .hidden{ display:none !important; }
+    .calendar{
+      margin-top: 10px;
+      display:grid;
+      gap: 14px;
+      text-align:center;
+    }
+    .calendar h2{
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      text-shadow: 0 6px 18px rgba(0,0,0,.2);
+    }
+    .grid{
+      margin-top: 14px;
+      display:grid;
+      grid-template-columns: repeat(5, minmax(90px, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 760px){
+      .grid{ grid-template-columns: repeat(3, minmax(90px, 1fr)); }
+    }
+
+    .day{
+      background: rgba(255,255,255,.92);
+      color: #7a0000;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      height: 110px;
+      display:grid;
+      place-items:center;
+      font-weight: 900;
+      font-size: 22px;
+      user-select:none;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .day:hover{ transform: translateY(-2px); filter: brightness(1.03); }
+    .day small{
+      position:absolute;
+      top:10px; left:12px;
+      opacity:.55;
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .day .gift{
+      font-size: 26px;
+      line-height: 1;
+    }
+    .day.opened{
+      filter: grayscale(.15);
+    }
+    .sub{
+      opacity:.9;
+      margin:0;
+      font-size: 14px;
+    }
+
+    /* modal */
+    .modal{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.72);
+      display:grid;
+      place-items:center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .panel{
+      width: min(720px, 100%);
+      background: rgba(255,255,255,.96);
+      color: var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      overflow:hidden;
+      position:relative;
+      animation: pop .14s ease-out;
+    }
+    @keyframes pop{
+      from{ transform: translateY(6px) scale(.98); opacity:.8; }
+      to{ transform: translateY(0) scale(1); opacity:1; }
+    }
+    .close{
+      position:absolute;
+      top: 10px; right: 12px;
+      border:0;
+      background: rgba(0,0,0,.06);
+      border-radius: 999px;
+      width: 42px; height: 42px;
+      cursor:pointer;
+      font-size: 20px;
+    }
+    .content{
+      padding: 18px;
+    }
+    .content h3{
+      margin: 4px 0 10px;
+      color:#7a0000;
+      font-size: 22px;
+    }
+    .imgwrap{
+      padding: 14px;
+      background: rgba(0,0,0,.04);
+      border-radius: 16px;
+    }
+    .imgwrap img{
+      width:100%;
+      height:auto;
+      display:block;
+      border-radius: 12px;
+    }
+    .letter{
+      padding: 18px;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid rgba(0,0,0,.08);
+      line-height: 1.55;
+      font-size: 16px;
+      white-space: pre-wrap;
+    }
+    .footer{
+      display:flex;
+      gap:10px;
+      justify-content:space-between;
+      align-items:center;
+      padding: 14px 18px 18px;
+      border-top: 1px solid rgba(0,0,0,.08);
+      color: rgba(0,0,0,.6);
+      font-size: 12px;
+    }
+    a.fake{
+      color:#7a0000;
+      font-weight:700;
+      text-decoration:none;
+    }
+
+    .modal{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.75);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  z-index: 50;
+
+  /* clave: permitir que el contenedor se adapte en móviles */
+  overflow: hidden;
+}
+
+.panel{
+  background: rgba(255,255,255,.97);
+  color: var(--ink);
+  border-radius: 22px;
+  width: min(720px, 100%);
+
+  /* clave: el panel no debe exceder la pantalla */
+  max-height: 92vh;
+
+  /* clave: layout para que el contenido pueda scrollear */
+  display: flex;
+  flex-direction: column;
+
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+
+.close{
+  position: sticky;   /* se queda accesible arriba */
+  top: 10px;
+  align-self: flex-end;
+  margin: 10px 12px 0 0;
+
+  border: 0;
+  background: #eee;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.content{
+  padding: 18px 18px 22px;
+  overflow-y: auto;                /* AQUÍ ocurre el scroll */
+  -webkit-overflow-scrolling: touch; /* iOS */
+}
+
+/* Imagen: que no se pase y no “mate” el scroll */
+.imgwrap img{
+  width: 100%;
+  height: auto;
+  max-height: 60vh;     /* un poco menos para que quede espacio para título/botón */
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+/* Animación base del modal */
+.modal{
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.modal.show{
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Panel animado */
+.panel{
+  transform: scale(0.96) translateY(8px);
+  opacity: 0;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.modal.show .panel{
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+/* Animación específica para imagen */
+.imgwrap img{
+  animation: imageIn 0.35s ease both;
+}
+
+@keyframes imageIn{
+  from{
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to{
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <audio id="music" src="song.mp3" loop preload="auto"></audio>
+
+  <div class="wrap">
+    <!-- INICIO -->
+    <section id="start" class="start">
+      <div class="hero">
+        <h1>🎄 Felices 4 meses 🎄</h1>
+        <div>
+          <button id="startBtn" class="btn">▶️ Comenzar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALENDARIO -->
+    <section id="calendar" class="calendar hidden">
+      <h2>Calendario de Adviento de 4 meses</h2>
+      <p class="sub">4 sueños… y una carta 🎁</p>
+
+      <div class="grid" id="grid">
+        <div class="day" data-day="1"><small>Día</small>1</div>
+        <div class="day" data-day="2"><small>Día</small>2</div>
+        <div class="day" data-day="3"><small>Día</small>3</div>
+        <div class="day" data-day="4"><small>Día</small>4</div>
+        <div class="day" data-day="5"><small>Carta</small><span class="gift">🎁</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Contenido del día">
+    <div class="panel">
+      <button class="close" id="closeBtn" aria-label="Cerrar">✕</button>
+      <div class="content" id="modalBody"></div>
+      <div class="footer">
+        <span><a class="fake" href="#" id="stopMusic">Pausar música</a></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById('startBtn');
+    const start = document.getElementById('start');
+    const calendar = document.getElementById('calendar');
+    const music = document.getElementById('music');
+
+    const modal = document.getElementById('modal');
+    const modalBody = document.getElementById('modalBody');
+    const closeBtn = document.getElementById('closeBtn');
+    const stopMusic = document.getElementById('stopMusic');
+
+    const openedKey = 'adviento_opened_v1';
+
+    function getOpenedSet(){
+      try{
+        return new Set(JSON.parse(localStorage.getItem(openedKey) || '[]'));
+      }catch{
+        return new Set();
+      }
+    }
+    function saveOpenedSet(set){
+      localStorage.setItem(openedKey, JSON.stringify([...set]));
+    }
+
+    function markOpened(){
+      const opened = getOpenedSet();
+      document.querySelectorAll('.day').forEach(d => {
+        const id = d.dataset.day;
+        if(opened.has(id)) d.classList.add('opened');
+      });
+    }
+
+    async function startExperience(){
+      start.classList.add('hidden');
+      calendar.classList.remove('hidden');
+
+      // intenta reproducir audio (requiere gesto del usuario: este click cuenta)
+      music.volume = 0.15;
+      try{
+        await music.play();
+      }catch(e){
+        // si se bloquea, no pasa nada: el calendario igual aparece
+        console.log('Audio bloqueado por el navegador:', e);
+      }
+    }
+    function openModal(){
+  modal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    modal.classList.add('show');
+  });
+}
+
+function closeModal(){
+  modal.classList.remove('show');
+
+  setTimeout(() => {
+    modal.classList.add('hidden');
+  }, 250); // debe coincidir con el CSS
+}
+
+
+    function openModalForDay(day){
+      const opened = getOpenedSet();
+      opened.add(String(day));
+      saveOpenedSet(opened);
+      markOpened();
+
+      openModal();
+
+      if (day >= 1 && day <= 4){
+        modalBody.innerHTML = `
+          <div class="imgwrap">
+            <img src="postcard${day}.png" alt="Postal ${day}">
+          </div>
+        `;
+      } else {
+        // Carta (edita el texto aquí)
+        const letter = `
+Hoy cumplimos <b>4 meses</b>… y me encanta sentir que, incluso en los días y noches frías,
+tú eres mi lugar cálido. Contigo aprendí que el amor también puede nacer en un invierno bonito: entre silencios suaves, risas que combinan y una calma que abriga. Gracias por quedarte, por cuidarme en lo pequeño y por hacer que lo cotidiano tenga magia. Eres mi “hogar” en versión persona: donde puedo estar a gusto, cómodo, yo mismo y amado.
+
+Me duele tener que disculparme, pero tus palabras me sanan. Tu cariño sincero logra tocarme profundamente. Amo tu tacto, tu sinceridad y tu inteligencia. Contigo puedo descansar: tu paz cálida en medio del frío. En todo este tiempo te has quedado; has crecido a mi lado, y yo contigo. Aunque no todos los momentos sean color rosa,
+sé que juntos logramos superarlos. De tu mano, pierdo el miedo a lo que venga.
+
+Quiero seguir sumando momentos, inventando tradiciones y construyendo un amor
+que sea fuego lento pero constante; de ese que no quema… pero calienta por toda una vida.
+
+Felices 4 meses, amor de mi vida.<br/>
+Te amo más de lo que cabe en una carta. 
+
+Te deseo más que a cualquier regalo.<br/><br/>
+                                Tuyo, Tu eterno abrazo en los días fríos. 🧣💌
+`;
+        modalBody.innerHTML = `
+          <h3>🎁 Mi amor, Michelle:</h3>
+          <div class="letter">${letter}</div>
+        `;
+      }
+    }
+
+    startBtn.addEventListener('click', startExperience);
+
+    document.getElementById('grid').addEventListener('click', (e) => {
+      const tile = e.target.closest('.day');
+      if(!tile) return;
+      const day = Number(tile.dataset.day);
+      openModalForDay(day);
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if(e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    stopMusic.addEventListener('click', (e) => {
+      e.preventDefault();
+      if(music.paused){
+        music.play().catch(()=>{});
+        stopMusic.textContent = 'Pausar música';
+      } else {
+        music.pause();
+        stopMusic.textContent = 'Reanudar música';
+      }
+    });
+
+    // al cargar, marca lo que ya se abrió (persistente)
+    markOpened();
+  </script>
+</body>
+</html>
